@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hina · AI 虚拟生命</title>
-<link rel="stylesheet" href="/static/style.css">
+<title>Hina</title>
+<link rel="stylesheet" href="/static/style.css?v=4">
 </head>
 <body>
 
@@ -12,48 +12,45 @@
   <!-- Sidebar -->
   <aside id="sidebar" class="sidebar">
     <div class="sidebar-header">
-      <div class="avatar">H</div>
       <h2 class="char-name">Hina</h2>
-      <span class="char-subtitle">AI 虚拟生命</span>
-      <span class="status-badge online">在线</span>
+      <span class="status-badge">在线</span>
     </div>
 
     <div class="sidebar-commands">
       <button class="cmd-btn" id="btn-reset">🔄 重置对话</button>
     </div>
 
-    <div class="sidebar-footer">
-      <span>Powered by DeepSeek</span>
-    </div>
+    <div class="sidebar-footer">Powered by DeepSeek</div>
   </aside>
 
-  <!-- Main chat area -->
+  <!-- Main -->
   <main id="chat-area" class="chat-area">
     <header class="chat-header">
-      <button id="menu-toggle" class="menu-btn" title="切换侧栏">☰</button>
-      <div class="chat-header-info">
-        <strong>Hina</strong>
-        <span class="typing-indicator" id="typing-indicator">正在输入...</span>
+      <div class="chat-header-left">
+        <button id="menu-toggle" class="menu-btn">☰</button>
+        <span class="header-title">Hina</span>
+      </div>
+      <div class="chat-header-right">
+        <button id="theme-toggle" class="theme-btn" title="切换主题">☀</button>
       </div>
     </header>
 
     <div id="messages" class="messages">
       <div class="welcome">
         <p>你好，我是 Hina ✨</p>
-        <p class="welcome-hint">一个有性格、有情绪的 AI 虚拟生命。<br>来和我聊天吧！</p>
+        <p class="welcome-hint">来和我聊天吧！</p>
       </div>
     </div>
 
     <div class="input-area">
-      <div class="input-wrapper">
-        <textarea id="input-box" rows="1" placeholder="说点什么..." autofocus></textarea>
-        <button id="send-btn" class="send-btn" title="发送">➤</button>
+      <div class="input-row">
+        <textarea id="input-box" rows="1" placeholder="请输入文本喵~" autofocus></textarea>
+        <button id="send-btn" class="send-btn">➤</button>
       </div>
-      <p class="input-hint">Enter 发送 · Shift+Enter 换行</p>
     </div>
   </main>
 </div>
 
-<script src="/static/script.js"></script>
+<script src="/static/script.js?v=4"></script>
 </body>
 </html>

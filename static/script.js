@@ -4,21 +4,79 @@ let isStreaming = false;
 
 /* ── DOM refs ────────────────────────────────────────── */
 
-const $ = (s) => document.querySelector(s);
+const sidebar = document.getElementById("sidebar");
+const messagesEl = document.getElementById("messages");
+const inputBox = document.getElementById("input-box");
+const sendBtn = document.getElementById("send-btn");
+const menuToggle = document.getElementById("menu-toggle");
+const themeToggle = document.getElementById("theme-toggle");
+const app = document.getElementById("app");
 
-const sidebar = $("#sidebar");
-const messagesEl = $("#messages");
-const inputBox = $("#input-box");
-const sendBtn = $("#send-btn");
-const typingIndicator = $("#typing-indicator");
-const menuToggle = $("#menu-toggle");
-
-/* ── Initialise ─────────────────────────────────────── */
+/* ── Init ────────────────────────────────────────────── */
 
 document.addEventListener("DOMContentLoaded", () => {
+  restoreTheme();
+  restoreAvatars();
   setupEventListeners();
   if (window.innerWidth > 720) inputBox.focus();
 });
+
+/* ── Theme ────────────────────────────────────────────── */
+
+function restoreTheme() {
+  if (localStorage.getItem("theme") === "dark") {
+    document.documentElement.classList.add("dark");
+    themeToggle.textContent = "☾";
+  }
+}
+
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle("dark");
+  themeToggle.textContent = isDark ? "☾" : "☀";
+  localStorage.setItem("theme", isDark ? "dark" : "light");
+}
+
+/* ── Chat ─────────────────────────────────────────────── */
+
+function restoreAvatars() {
+  ["ai", "user"].forEach((role) => {
+    const saved = localStorage.getItem(`avatar_${role}`);
+    if (saved) {
+      document.querySelectorAll(`.msg.${role} .msg-avatar`).forEach((el) => {
+        applyAvatar(el, saved);
+      });
+    }
+  });
+}
+
+function applyAvatar(el, url) {
+  el.style.backgroundImage = `url(${url})`;
+  el.style.backgroundSize = "cover";
+  el.textContent = "";
+}
+
+function pickAvatar(role) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*,.gif";
+  input.style.display = "none";
+  input.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const url = ev.target.result;
+      localStorage.setItem(`avatar_${role}`, url);
+      document.querySelectorAll(`.msg.${role} .msg-avatar`).forEach((el) => {
+        applyAvatar(el, url);
+      });
+    };
+    reader.readAsDataURL(file);
+    input.remove();
+  });
+  document.body.appendChild(input);
+  input.click();
+}
 
 /* ── Chat ─────────────────────────────────────────────── */
 
@@ -26,11 +84,9 @@ async function sendMessage(text) {
   if (isStreaming || !text.trim()) return;
   isStreaming = true;
   sendBtn.disabled = true;
-  typingIndicator.classList.add("visible");
 
   appendMessage(text, "user");
 
-  // Streaming AI message
   const bubble = appendMessage("", "ai", true);
 
   try {
@@ -46,7 +102,6 @@ async function sendMessage(text) {
       bubble.closest(".msg")?.classList.add("error");
       isStreaming = false;
       sendBtn.disabled = false;
-      typingIndicator.classList.remove("visible");
       return;
     }
 
@@ -69,6 +124,9 @@ async function sendMessage(text) {
         try {
           const ev = JSON.parse(payload);
           if (ev.text) {
+            if (bubble.querySelector('.bubble-thinking')) {
+              bubble.innerHTML = '';
+            }
             bubble.textContent += ev.text;
             scrollToBottom();
           }
@@ -83,20 +141,18 @@ async function sendMessage(text) {
       }
     }
   } catch (err) {
-    bubble.textContent = `网络连接失败: ${err.message}`;
+    bubble.textContent = `连接失败: ${err.message}`;
     bubble.closest(".msg")?.classList.add("error");
   }
 
   isStreaming = false;
   sendBtn.disabled = false;
-  typingIndicator.classList.remove("visible");
   scrollToBottom();
 }
 
 /* ── UI helpers ──────────────────────────────────────── */
 
 function appendMessage(text, role, isStreamingMsg = false) {
-  // Hide welcome on first message
   const welcome = messagesEl.querySelector(".welcome");
   if (welcome) welcome.remove();
 
@@ -105,15 +161,19 @@ function appendMessage(text, role, isStreamingMsg = false) {
   if (isStreamingMsg) div.classList.add("streaming");
 
   const avatarText = role === "ai" ? "H" : "你";
-  const bubbleClass = isStreamingMsg ? "msg-bubble streaming" : "msg-bubble";
 
   div.innerHTML = `
     <div class="msg-avatar">${avatarText}</div>
-    <div class="${bubbleClass}">${text}</div>
+    <div class="msg-bubble">${text}</div>
   `;
 
+  const saved = localStorage.getItem(`avatar_${role}`);
+  if (saved) {
+    applyAvatar(div.querySelector(".msg-avatar"), saved);
+  }
+
   if (isStreamingMsg) {
-    div.querySelector(".msg-bubble").textContent = "";
+    div.querySelector(".msg-bubble").innerHTML = '<div class="bubble-thinking"><span>少女祈祷中</span><span class="dots"><span>.</span><span>.</span><span>.</span></span></div>';
   }
 
   messagesEl.appendChild(div);
@@ -122,15 +182,12 @@ function appendMessage(text, role, isStreamingMsg = false) {
 }
 
 function scrollToBottom() {
-  requestAnimationFrame(() => {
-    messagesEl.scrollTop = messagesEl.scrollHeight;
-  });
+  requestAnimationFrame(() => messagesEl.scrollTop = messagesEl.scrollHeight);
 }
 
 /* ── Event Listeners ─────────────────────────────────── */
 
 function setupEventListeners() {
-  // Send on Enter (Shift+Enter = newline)
   inputBox.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -138,34 +195,40 @@ function setupEventListeners() {
     }
   });
 
-  // Auto-resize textarea
   inputBox.addEventListener("input", () => {
     inputBox.style.height = "auto";
-    inputBox.style.height = Math.min(inputBox.scrollHeight, 120) + "px";
+    inputBox.style.height = Math.min(inputBox.scrollHeight, 100) + "px";
   });
 
   sendBtn.addEventListener("click", send);
 
-  // Menu toggle (mobile)
-  menuToggle.addEventListener("click", () => {
-    sidebar.classList.toggle("open");
-  });
+  menuToggle.addEventListener("click", () => sidebar.classList.toggle("open"));
 
-  // Close sidebar on message (mobile)
   messagesEl.addEventListener("click", () => {
     if (window.innerWidth <= 720) sidebar.classList.remove("open");
   });
 
-  // Reset button
+  themeToggle.addEventListener("click", toggleTheme);
+
   document.getElementById("btn-reset")?.addEventListener("click", async () => {
     if (!confirm("确定清空对话历史？")) return;
     await fetch("/api/reset", { method: "POST" });
     messagesEl.innerHTML = `
       <div class="welcome">
         <p>你好，我是 Hina ✨</p>
-        <p class="welcome-hint">一个有性格、有情绪的 AI 虚拟生命。<br>来和我聊天吧！</p>
+        <p class="welcome-hint">来和我聊天吧！</p>
       </div>
     `;
+  });
+
+  // Avatar click → pick image
+  messagesEl.addEventListener("click", (e) => {
+    const avatar = e.target.closest(".msg-avatar");
+    if (!avatar) return;
+    const msg = avatar.closest(".msg");
+    if (!msg) return;
+    e.stopPropagation();
+    pickAvatar(msg.classList.contains("ai") ? "ai" : "user");
   });
 }
 
