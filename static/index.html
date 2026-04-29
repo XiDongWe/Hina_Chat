@@ -2,9 +2,17 @@
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Hina</title>
-<link rel="stylesheet" href="/static/style.css?v=4">
+<link rel="stylesheet" href="/static/style.css?v=6">
+
+<!-- PWA / Mobile -->
+<link rel="manifest" href="/static/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hina">
+<meta name="theme-color" content="#3b82f6">
+<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
 </head>
 <body>
 
@@ -43,14 +51,40 @@
     </div>
 
     <div class="input-area">
+      <!-- Image preview -->
+      <div id="image-preview" class="image-preview hidden">
+        <img id="preview-img" src="" alt="预览">
+        <button id="remove-img-btn" class="remove-img-btn">✕</button>
+        <span id="preview-filename" class="preview-filename"></span>
+      </div>
+
       <div class="input-row">
         <textarea id="input-box" rows="1" placeholder="请输入文本喵~" autofocus></textarea>
+        <button id="extra-btn" class="extra-btn" title="更多功能">+</button>
         <button id="send-btn" class="send-btn">➤</button>
       </div>
+
+      <!-- Extra features popup menu -->
+      <div id="extra-menu" class="extra-menu hidden">
+        <button id="img-upload-btn" class="extra-menu-item">
+          <span class="extra-menu-icon">🖼</span>
+          <span>识别图片</span>
+        </button>
+      </div>
     </div>
+
+    <!-- Hidden file input for image upload -->
+    <input type="file" id="image-input" accept="image/*" style="display:none">
   </main>
 </div>
 
-<script src="/static/script.js?v=4"></script>
+<script src="/static/script.js?v=6"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/static/sw.js").catch(() => {});
+  });
+}
+</script>
 </body>
 </html>

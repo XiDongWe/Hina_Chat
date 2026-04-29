@@ -61,6 +61,14 @@ class LLMClient:
         )
         return response.choices[0].message.content or ""
 
-    def count_tokens(self, text: str) -> int:
-        """Roughly estimate token count (4 chars ≈ 1 token for Chinese/English mixed)."""
-        return len(text) // 3 + 1
+    def count_tokens(self, content) -> int:
+        """Roughly estimate token count."""
+        if isinstance(content, list):
+            total = 0
+            for part in content:
+                if isinstance(part, dict) and part.get("type") == "text":
+                    total += len(part["text"]) // 3 + 1
+                elif isinstance(part, dict) and part.get("type") == "image_url":
+                    total += 500
+            return total
+        return len(content) // 3 + 1

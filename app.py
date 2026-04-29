@@ -67,15 +67,17 @@ async def get_status():
 
 @app.post("/api/chat")
 async def chat(request: Request):
-    """Send a message and receive a streaming SSE response."""
+    """Send a message (optionally with an image) and receive a streaming SSE response."""
     body = await request.json()
     user_msg = body.get("message", "").strip()
-    if not user_msg:
+    image = body.get("image", "")
+
+    if not user_msg and not image:
         return JSONResponse({"error": "消息不能为空"}, status_code=400)
 
     async def event_stream():
         try:
-            async for chunk in _stream_chunks(user_msg):
+            async for chunk in _stream_chunks(user_msg, image):
                 yield f"data: {json.dumps({'text': chunk})}\n\n"
                 await asyncio.sleep(0)
             yield f"data: {json.dumps({'done': True})}\n\n"
@@ -85,10 +87,10 @@ async def chat(request: Request):
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 
-async def _stream_chunks(user_msg: str):
+async def _stream_chunks(user_msg: str, image: str = ""):
     """Generator that yields text chunks from the LLM."""
     collected = []
-    for chunk in session.say_stream(user_msg):
+    for chunk in session.say_stream(user_msg, image):
         collected.append(chunk)
         yield chunk
     # Update emotion after each exchange (simple heuristic)
@@ -121,4 +123,4 @@ async def set_emotion(request: Request):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
